@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does a Robustness Certificate Survive Deployment? · Research Projects</title>
+<meta name="description" content="Research project: Does a Robustness Certificate Survive Deployment?">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body style="--accent:var(--ink-d)">
+<div class="topbar"><div class="topbar-inner">
+  <a class="back" href="../">← All projects</a>
+  <nav></nav>
+</div></div>
+<div class="container hero">
+  <p class="kicker">Project 04</p>
+  <h1>Does a Robustness Certificate Survive Deployment?</h1>
+  <p class="lede">Quantisation, pruning, and the limits of accuracy monitoring.</p>
+  
+  <div class="downloads"><a class="dl-btn" href="report.pdf">Full report (PDF)</a><a class="dl-btn" href="architecture.pdf">Architecture diagram (PDF)</a><a class="dl-btn" href="README.md">Raw README (Markdown)</a></div>
+</div><div class="container content"><p>A robustness certificate is proved about one specific set of weights. Deployment then quantises, prunes and fuses those weights, and nobody re-verifies. This measures what the certificates do when that happens, using a CROWN verifier written from scratch.</p>
+<p><img src="architecture.png" alt="Architecture diagram" loading="lazy"></p>
+<h3 id="the-question">The question</h3>
+<p>Verification produces a guarantee attached to a weight matrix. The model that ships is not that weight matrix. Accuracy is checked after compression, as a matter of routine, and accuracy barely moves, so the compression is declared safe. The certificate is not checked at all.</p>
+<p>The question is whether accuracy monitoring is a usable proxy for certificate survival. It is not, and the way it fails is specific.</p>
+<h3 id="what-it-found">What it found</h3>
+<p><strong>482 of 500</strong> test points certify at their own radius, mean radius <strong>0.0625</strong>. Then the routine transforms are applied and everything is re-verified:</p>
+<div class="table-wrap"><table><thead><tr><th>transform</th><th>accuracy</th><th><strong>certificates lost</strong></th><th>bootstrap 95% CI</th><th>PGD-attackable</th></tr></thead><tbody><tr><td>quantise 8-bit</td><td>0.9630</td><td>0.017</td><td>[0.006, 0.029]</td><td>0</td></tr><tr><td>quantise 6-bit</td><td>0.9648</td><td>0.272</td><td>[0.234, 0.313]</td><td>0</td></tr><tr><td>quantise 4-bit</td><td><strong>0.9611</strong></td><td><strong>0.496</strong></td><td>[0.452, 0.548]</td><td><strong>0</strong></td></tr><tr><td>prune 10%</td><td>0.9611</td><td>0.207</td><td>[0.174, 0.247]</td><td><strong>1</strong></td></tr><tr><td>prune 25%</td><td>0.9648</td><td>0.492</td><td>[0.446, 0.541]</td><td><strong>3</strong></td></tr><tr><td>prune 40%</td><td>0.9370</td><td><strong>0.662</strong></td><td>[0.620, 0.703]</td><td><strong>6</strong></td></tr></tbody></table></div>
+<p><strong>Accuracy holds while certificates vanish.</strong> Four-bit quantisation costs 0.002 accuracy and half the certificates.</p>
+<p><strong>The sharper finding is the asymmetry.</strong> Across all three quantisation levels, <strong>zero</strong> decertified points are adversarially attackable, so the loss is genuinely conservative: the verifier can no longer prove the point is safe, and the point is still safe. <strong>Pruning produces ten attackable points</strong> at the same accuracy. Those are points that were certified before the transform and are broken after it, under an accuracy check reading 0.9611 that notices nothing.</p>
+<p>The practical reading is that quantisation and pruning are not interchangeable compression choices once a certificate is involved, and that the usual post-compression accuracy check cannot tell them apart.</p>
+<p><img src="figure_certsurvival.png" alt="Certificate survival under deployment transforms" loading="lazy"></p>
+<h3 id="what-the-sample-size-was-hiding">What the sample size was hiding</h3>
+<p>Two conclusions reversed when the sample grew from 40 points to 500.</p>
+<div class="table-wrap"><table><thead><tr><th>claim at N = 40</th><th>at N = 500</th></tr></thead><tbody><tr><td>8-bit quantisation is lossless: 0.000, CI [0, 0]</td><td><strong>0.017 [0.006, 0.029]</strong>, excludes zero</td></tr><tr><td>certificate loss is purely conservative, 0 attackable</td><td><strong>10 attackable under pruning</strong></td></tr><tr><td>4-bit loss is 51%</td><td><strong>0.496 [0.452, 0.548]</strong>, held</td></tr></tbody></table></div>
+<p>A zero that was never measured, only unobserved: at 40 points a 1.7% failure rate reads as exactly 0.000 with a confidence interval of [0.000, 0.000].</p>
+<h3 id="scope">Scope</h3>
+<div class="table-wrap"><table><thead><tr><th></th><th></th></tr></thead><tbody><tr><td><strong>model</strong></td><td>one MLP, 64-32-32-10, on 8×8 <code>load_digits</code></td></tr><tr><td><strong>verifier</strong></td><td>CROWN written from scratch, no verification library</td></tr><tr><td><strong>sample</strong></td><td>500 points, an earlier 40 was too few</td></tr><tr><td><strong>attack</strong></td><td>PGD only, so ten attackable points is a <strong>lower bound</strong></td></tr><tr><td><strong>shows</strong></td><td>certificates are lost at deployment, and quantisation loses them conservatively while pruning does not</td></tr><tr><td><strong>does not show</strong></td><td>CNNs or production-scale networks, or the full attack surface</td></tr></tbody></table></div>
+<h3 id="honest-positioning">Honest positioning</h3>
+<p>The from-scratch CROWN implementation is the artifact worth showing here, because writing the backward relaxation by hand demonstrates the mechanism rather than familiarity with an API. It reproduces the two findings the field rests on, CROWN ≫ IBP and α-CROWN &gt; CROWN, on an independent implementation. A 41% saving in optimisation steps from warm-starting α is also measured, but warm-starting is very likely already inside production verifiers, so that number is a measurement on this implementation and not a claimed improvement on anyone's tool.</p>
+<h3 id="running-it">Running it</h3>
+<pre><code>pip install -r requirements.txt
+python experiment.py                  # CROWN vs IBP, alpha-CROWN, warm-starting
+python experiment_certsurvival.py     # certificate survival under deployment</code></pre>
+<div class="table-wrap"><table><thead><tr><th>script</th><th>runtime</th><th>outputs</th></tr></thead><tbody><tr><td><code>experiment.py</code></td><td>~2 min</td><td><code>results.json</code>, <code>figure_verification.png</code></td></tr><tr><td><code>experiment_certsurvival.py</code></td><td><strong>~45 min</strong></td><td><code>results_certsurvival.json</code>, <code>figure_certsurvival.png</code></td></tr></tbody></table></div>
+<p>CPU only, no download.</p>
+<h3 id="full-write-up">Full write-up</h3>
+<p>The complete report, with the verifier's derivation, the full transform sweep and the sample-size analysis, is in <strong><a href="report.pdf">report.pdf</a></strong>. The architecture diagram is also available as <a href="architecture.pdf">architecture.pdf</a>. The report’s closing section states the limitations of every result in full.</p><h2 id="result-figures">Result figures</h2><p>Plots produced by the experiment scripts in this folder, referenced from the full report.</p><div class="figs"><figure class="fig-card"><img src="figure_certsurvival.png" alt="Certsurvival" loading="lazy"><figcaption>Certsurvival</figcaption></figure><figure class="fig-card"><img src="figure_verification.png" alt="Verification" loading="lazy"><figcaption>Verification</figcaption></figure></div></div><footer><div class="container">
+  Nine research projects &middot; built as static pages from each project's README.
+</div></footer>
+</body>
+</html>
