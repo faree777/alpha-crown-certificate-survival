@@ -4,21 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Does a Robustness Certificate Survive Deployment? · Research Projects</title>
-<meta name="description" content="Research project: Does a Robustness Certificate Survive Deployment?">
-<link rel="stylesheet" href="../assets/style.css">
+<meta name="description" content="Quantisation, pruning, and the limits of accuracy monitoring.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/demo.css">
 </head>
 <body style="--accent:var(--ink-d)">
 <div class="topbar"><div class="topbar-inner">
   <a class="back" href="../">← All projects</a>
   <nav></nav>
 </div></div>
+
 <div class="container hero">
-  <p class="kicker">Project 04</p>
   <h1>Does a Robustness Certificate Survive Deployment?</h1>
   <p class="lede">Quantisation, pruning, and the limits of accuracy monitoring.</p>
-  
   <div class="downloads"><a class="dl-btn" href="report.pdf">Full report (PDF)</a><a class="dl-btn" href="architecture.pdf">Architecture diagram (PDF)</a><a class="dl-btn" href="README.md">Raw README (Markdown)</a></div>
-</div><div class="container content"><p>A robustness certificate is proved about one specific set of weights. Deployment then quantises, prunes and fuses those weights, and nobody re-verifies. This measures what the certificates do when that happens, using a CROWN verifier written from scratch.</p>
+</div>
+
+<div class="container">
+  <div id="demo"><div class="boot"><span class="dot"></span><span>Starting
+    Python in your browser &hellip;</span></div></div>
+  <p class="demo-note">Everything above runs locally in this tab, on the
+    project's own <code>experiment.py</code> &mdash; no server, and nothing
+    precomputed. The first visit downloads a Python runtime, so give it a
+    moment.</p>
+
+  <details class="more">
+    <summary>Full write-up, result figures and method</summary>
+    <div class="container content"><p>A robustness certificate is proved about one specific set of weights. Deployment then quantises, prunes and fuses those weights, and nobody re-verifies. This measures what the certificates do when that happens, using a CROWN verifier written from scratch.</p>
 <p><img src="architecture.png" alt="Architecture diagram" loading="lazy"></p>
 <h3 id="the-question">The question</h3>
 <p>Verification produces a guarantee attached to a weight matrix. The model that ships is not that weight matrix. Accuracy is checked after compression, as a matter of routine, and accuracy barely moves, so the compression is declared safe. The certificate is not checked at all.</p>
@@ -45,8 +57,23 @@ python experiment_certsurvival.py     # certificate survival under deployment</c
 <div class="table-wrap"><table><thead><tr><th>script</th><th>runtime</th><th>outputs</th></tr></thead><tbody><tr><td><code>experiment.py</code></td><td>~2 min</td><td><code>results.json</code>, <code>figure_verification.png</code></td></tr><tr><td><code>experiment_certsurvival.py</code></td><td><strong>~45 min</strong></td><td><code>results_certsurvival.json</code>, <code>figure_certsurvival.png</code></td></tr></tbody></table></div>
 <p>CPU only, no download.</p>
 <h3 id="full-write-up">Full write-up</h3>
-<p>The complete report, with the verifier's derivation, the full transform sweep and the sample-size analysis, is in <strong><a href="report.pdf">report.pdf</a></strong>. The architecture diagram is also available as <a href="architecture.pdf">architecture.pdf</a>. The report’s closing section states the limitations of every result in full.</p><h2 id="result-figures">Result figures</h2><p>Plots produced by the experiment scripts in this folder, referenced from the full report.</p><div class="figs"><figure class="fig-card"><img src="figure_certsurvival.png" alt="Certsurvival" loading="lazy"><figcaption>Certsurvival</figcaption></figure><figure class="fig-card"><img src="figure_verification.png" alt="Verification" loading="lazy"><figcaption>Verification</figcaption></figure></div></div><footer><div class="container">
+<p>The complete report, with the verifier's derivation, the full transform sweep and the sample-size analysis, is in <strong><a href="report.pdf">report.pdf</a></strong>. The architecture diagram is also available as <a href="architecture.pdf">architecture.pdf</a>. The report’s closing section states the limitations of every result in full.</p><h2 id="result-figures">Result figures</h2><p>Plots produced by the experiment scripts in this folder, referenced from the full report.</p><div class="figs"><figure class="fig-card"><img src="figure_certsurvival.png" alt="Certsurvival" loading="lazy"><figcaption>Certsurvival</figcaption></figure><figure class="fig-card"><img src="figure_verification.png" alt="Verification" loading="lazy"><figcaption>Verification</figcaption></figure></div></div>
+  </details>
+</div>
+
+<footer><div class="container">
   Nine research projects &middot; built as static pages from each project's README.
 </div></footer>
+
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.0/full/pyodide.js"></script>
+<script src="assets/demo.js"></script>
+<script>
+  startDemo({
+    target: "demo",
+    packages: ["numpy", "matplotlib", "scikit-learn"],
+    files: ["demo_kit.py", "demo_core.py", "certsurvival_np.py"],
+    binaries: ["weights.npz"]
+  });
+</script>
 </body>
 </html>
